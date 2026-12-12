@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SMK Exam Claim 2026-2027</title>
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,Arial} body{margin:0;background:#f0f2f5}
+header{background:#1a3a6b;color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+header h1{margin:0;font-size:20px} header button{background:#ff4d4d;color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer}
+.container{max-width:900px;margin:20px auto;padding:0 15px}
+.card{background:#fff;padding:20px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.08);margin-bottom:18px}
+input,select,textarea{width:100%;padding:10px;margin:7px 0 12px;border:1px solid #ccc;border-radius:8px}
+.btn{background:#1a3a6b;color:#fff;border:0;padding:11px;border-radius:8px;cursor:pointer;width:100%;font-weight:700}
+.btn-green{background:#16a34a}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{border:1px solid #ddd;padding:8px;text-align:left} th{background:#1a3a6b;color:#fff}
+.badge{padding:4px 8px;border-radius:20px;font-size:12px;font-weight:700} .Pending{background:#fef08a} .Approved{background:#bbf7d0} .Rejected{background:#fecaca}
+.tabs{display:flex;gap:10px;margin-bottom:15px} .tabs button{flex:1;padding:11px;border:0;border-radius:8px;cursor:pointer;background:#ddd;font-weight:700} .tabs button.active{background:#1a3a6b;color:#fff}
+.hidden{display:none} .flex{display:flex;gap:10px} .flex>*{flex:1}
+</style>
+</head>
+<body>
+<header><h1>SMK Exam Claim 2026 - 2027</h1><button id="logoutBtn" class="hidden" onclick="logout()">Logout</button></header>
+<div class="container">
+<div id="loginPage" class="card">
+<h2>Login</h2>
+<div class="tabs"><button id="tabStudent" class="active" onclick="switchTab('student')">Student Login</button><button id="tabAdmin" onclick="switchTab('admin')">Admin Login</button></div>
+<input id="loginName" placeholder="Your Name">
+<input id="loginReg" placeholder="Register No / Username">
+<input id="loginPass" type="password" placeholder="Password">
+<button class="btn" onclick="login()">Login</button>
+<p><small>Student: Any Name + Reg No | Admin: admin / admin123</small></p>
+</div><div id="studentPage" class="hidden">
+<div class="card"><h2>Welcome, <span id="stuName"></span></h2><p>Reg No: <b id="stuReg"></b></p></div>
+<div class="card"><h3>New Exam Claim</h3>
+<div class="flex"><input id="examName" placeholder="Exam Name - Ex: Semester 3"><input id="subject" placeholder="Subject - Ex: Maths"></div>
+<select id="claimType"><option>Revaluation</option><option>Retotalling</option><option>Fees Claim / Refund</option><option>Hall Ticket Issue</option><option>Other</option></select>
+<input id="amount" type="number" placeholder="Amount (Rs)">
+<textarea id="reason" placeholder="Reason in detail..."></textarea>
+<button class="btn btn-green" onclick="submitClaim()">Submit Claim</button>
+</div>
+<div class="card"><h3>My Claims</h3><div id="myClaims"></div></div>
+<div class="card"><h3>Check Status by Reg No</h3><input id="searchReg" placeholder="Enter Register No"><button class="btn" onclick="searchStatus()">Search</button><div id="searchResult" style="margin-top:12px"></div></div>
+</div>
+<div id="adminPage" class="hidden">
+<div class="card"><h2>Admin Dashboard</h2><p>Total: <b id="totalCount"></b> | Pending: <b id="pendingCount"></b> | Approved: <b id="approvedCount"></b> | Rejected: <b id="rejectedCount"></b></p>
+<input id="adminSearch" placeholder="Search by Name / Reg No / Subject..." onkeyup="renderAdmin()"></div>
+<div class="card"><div id="adminClaims"></div></div>
+</div>
+</div>
+<script>
+let role='student', user={};
+let claims=JSON.parse(localStorage.getItem('exam_claims')||'[]');
+function save(){localStorage.setItem('exam_claims',JSON.stringify(claims))}
+function switchTab(r){role=r;document.getElementById('tabStudent').classList.toggle('active',r==='student');document.getElementById('tabAdmin').classList.toggle('active',r==='admin')}
+function login(){
+let n=document.getElementById('loginName').value.trim(), reg=document.getElementById('loginReg').value.trim(), p=document.getElementById('loginPass').value.trim();
+if(!n||!reg||!p) return alert('Fill all fields');
+if(role==='admin'){
+if(reg!=='admin'||p!=='admin123') return alert('Wrong Admin! Use admin / admin123');
+user={name:'Admin',reg:'admin'};
+document.getElementById('loginPage').classList.add('hidden');document.getElementById('adminPage').classList.remove('hidden');
+} else {
+user={name:n,reg:reg}; document.getElementById('stuName').innerText=n; document.getElementById('stuReg').innerText=reg;
+document.getElementById('loginPage').classList.add('hidden');document.getElementById('studentPage').classList.remove('hidden');
+}
+document.getElementById('logoutBtn').classList.remove('hidden'); renderAll();
+}
+function logout(){location.reload()}function submitClaim(){
+let c={id:Date.now(),name:user.name,reg:user.reg,exam:document.getElementById('examName').value,subject:document.getElementById('subject').value,type:document.getElementById('claimType').value,amount:document.getElementById('amount').value,reason:document.getElementById('reason').value,status:'Pending',date:new Date().toLocaleString()};
+if(!c.exam||!c.subject||!c.reason) return alert('Exam, Subject, Reason fill pannu');
+claims.push(c); save(); alert('Claim Submitted!'); renderAll();
+}
+function renderAll(){
+let my=claims.filter(c=>c.reg===user.reg);
+document.getElementById('myClaims').innerHTML=my.length?my.map(c=>`<div style="border:1px solid #ddd;padding:10px;border-radius:8px;margin-bottom:8px"><b>${c.subject}</b> - ${c.type} - Rs.${c.amount||0}<br><span class="badge ${c.status}">${c.status}</span> | ${c.date}<br>${c.reason}</div>`).join(''):'No claims yet.';
+renderAdmin();
+}
+function renderAdmin(){
+let q=(document.getElementById('adminSearch')?.value||'').toLowerCase();
+let list=claims.filter(c=>(c.name+c.reg+c.subject).toLowerCase().includes(q));
+document.getElementById('totalCount').innerText=claims.length;
+document.getElementById('pendingCount').innerText=claims.filter(c=>c.status==='Pending').length;
+document.getElementById('approvedCount').innerText=claims.filter(c=>c.status==='Approved').length;
+document.getElementById('rejectedCount').innerText=claims.filter(c=>c.status==='Rejected').length;
+document.getElementById('adminClaims').innerHTML=list.length?`<table><tr><th>Name</th><th>Reg No</th><th>Exam / Subject</th><th>Type / Amount</th><th>Status</th><th>Action</th></tr>${list.map(c=>`<tr><td>${c.name}</td><td>${c.reg}</td><td>${c.exam}<br>${c.subject}</td><td>${c.type}<br>Rs.${c.amount||0}</td><td><span class="badge ${c.status}">${c.status}</span></td><td><button onclick="setStatus(${c.id},'Approved')">✅</button> <button onclick="setStatus(${c.id},'Rejected')">❌</button></td></tr>`).join('')}</table>`:'No claims.';
+}
+function setStatus(id,s){let c=claims.find(x=>x.id===id);c.status=s;save();renderAll()}
+function searchStatus(){
+let r=document.getElementById('searchReg').value.trim(); let list=claims.filter(c=>c.reg===r);
+document.getElementById('searchResult').innerHTML=list.length?list.map(c=>`<div><b>${c.subject}</b> - <span class="badge ${c.status}">${c.status}</span> - ${c.type}</div>`).join(''):'No claim found for this Reg No.';
+}
+</script>
+</body>
+</html>
